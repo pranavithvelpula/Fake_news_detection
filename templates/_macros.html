@@ -1,0 +1,76 @@
+{# Shared template building blocks #}
+
+{% macro icon(name, size=20) -%}
+<svg class="icon" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- if name == 'dashboard' %}<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>
+{%- elif name == 'analyze' %}<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>
+{%- elif name == 'chart' %}<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>
+{%- elif name == 'history' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+{%- elif name == 'user' %}<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>
+{%- elif name == 'logout' %}<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>
+{%- elif name == 'menu' %}<path d="M4 6h16M4 12h16M4 18h16"/>
+{%- elif name == 'eye' %}<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
+{%- elif name == 'trash' %}<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>
+{%- elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
+{%- endif %}
+</svg>
+{%- endmacro %}
+
+{% macro flashes() -%}
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flashes" role="status">
+  {% for category, message in messages %}
+  <div class="flash flash-{{ category if category in ('success', 'error', 'info') else 'info' }}">{{ message }}</div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+{%- endmacro %}
+
+{% macro field(name, label, value='', error=None, type='text', autocomplete='off', help=None, maxlength=None, required=True, autofocus=False) -%}
+<div class="field{% if error %} has-error{% endif %}">
+  <label for="{{ name }}">{{ label }}</label>
+  <input type="{{ type }}" id="{{ name }}" name="{{ name }}" value="{{ value }}" autocomplete="{{ autocomplete }}"
+         {% if maxlength %}maxlength="{{ maxlength }}"{% endif %} {% if required %}required{% endif %}
+         {% if autofocus %}autofocus{% endif %}
+         {% if error %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+  {% if help and not error %}<p class="help">{{ help }}</p>{% endif %}
+  {% if error %}<p class="field-error" id="{{ name }}-error">{{ error }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro password_field(name, label, error=None, autocomplete='current-password', autofocus=False) -%}
+<div class="field{% if error %} has-error{% endif %}">
+  <label for="{{ name }}">{{ label }}</label>
+  <div class="input-wrap">
+    <input type="password" id="{{ name }}" name="{{ name }}" autocomplete="{{ autocomplete }}" required maxlength="128"
+           {% if autofocus %}autofocus{% endif %}
+           {% if error %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+    <button type="button" class="toggle-eye" data-toggle-password="{{ name }}" aria-label="Show password" aria-pressed="false">{{ icon('eye', 18) }}</button>
+  </div>
+  {% if error %}<p class="field-error" id="{{ name }}-error">{{ error }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro password_rules(for_id) -%}
+<ul class="rules" data-password-rules="{{ for_id }}" aria-label="Password requirements">
+  <li data-rule="length">8+ characters</li>
+  <li data-rule="lower">Lowercase letter</li>
+  <li data-rule="upper">Uppercase letter</li>
+  <li data-rule="number">Number</li>
+  <li data-rule="special">Special character</li>
+</ul>
+{%- endmacro %}
+
+{% macro verdict_label(prediction) -%}
+{%- if prediction == 'REAL' %}Likely real{% elif prediction == 'FAKE' %}Likely fake{% else %}Needs verification{% endif -%}
+{%- endmacro %}
+
+{% macro badge(prediction) -%}
+<span class="badge badge-{{ prediction|lower }}">{{ verdict_label(prediction) }}</span>
+{%- endmacro %}
+
+{% macro logo() -%}
+<img class="brand-mark" src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="34" height="34">
+{%- endmacro %}

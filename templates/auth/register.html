@@ -1,0 +1,27 @@
+{% extends "auth/layout.html" %}
+{% from "_macros.html" import flashes, field, password_field, password_rules, icon %}
+{% block title %}Create account{% endblock %}
+{% block auth_content %}
+<h2>Create your account</h2>
+<p class="lead">Your history and statistics are stored under your account only.</p>
+{{ flashes() }}
+{% if errors.form %}<div class="alert alert-error" role="alert">{{ errors.form }}</div>{% endif %}
+<form method="post" action="{{ url_for('register.register') }}" novalidate data-busy="Creating account...">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {{ field('full_name', 'Full name', form.full_name, errors.full_name, autocomplete='name', maxlength=100, autofocus=True) }}
+  {{ field('email', 'Email address', form.email, errors.email, type='email', autocomplete='email', maxlength=254) }}
+  {{ field('username', 'Username', form.username, errors.username, autocomplete='username', maxlength=30, help='3-30 characters: letters, numbers, underscores or dots. Must start with a letter.') }}
+  <div class="field{% if errors.password %} has-error{% endif %}">
+    <label for="password">Password</label>
+    <div class="input-wrap">
+      <input type="password" id="password" name="password" autocomplete="new-password" required maxlength="128" {% if errors.password %}aria-invalid="true"{% endif %}>
+      <button type="button" class="toggle-eye" data-toggle-password="password" aria-label="Show password" aria-pressed="false">{{ icon('eye', 18) }}</button>
+    </div>
+    {% if errors.password %}<p class="field-error">{{ errors.password }}</p>{% endif %}
+    {{ password_rules('password') }}
+  </div>
+  {{ password_field('confirm_password', 'Confirm password', errors.confirm_password, autocomplete='new-password') }}
+  <button type="submit" class="btn btn-primary btn-block">Create account</button>
+</form>
+<p class="auth-switch">Already registered? <a href="{{ url_for('login.login') }}">Sign in</a></p>
+{% endblock %}

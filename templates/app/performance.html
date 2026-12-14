@@ -1,0 +1,124 @@
+{% extends "app/layout.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Model Performance{% endblock %}
+{% block page %}
+<div class="page-head"><div><h1>Model Performance</h1><p>How well each model separates real from fake articles on data it never saw during training. All figures are computed by the training script and read from <code>models/metrics.json</code>.</p></div></div>
+
+{% if not metrics or not ordered %}
+<div class="card"><div class="empty">
+  <h3>No trained models yet</h3>
+  <p>Train the models, then reload this page:</p>
+  <p><code>python -m src.model_training --models lr rf</code></p>
+</div></div>
+{% else %}
+{% set ds = metrics.dataset %}
+<div class="notice info mb-2">
+  <strong>Read these numbers carefully.</strong> They measure how well each model recognises the writing style of the articles in this dataset, where genuine articles come from one news agency and fake ones from other websites. Accuracy on other sources, topics or languages will be lower (see the unseen-sections test below). Nothing here measures whether a claim is true.
+</div>
+
+<div class="card">
+  <div class="card-head"><div><h2>Model comparison</h2><p>Test set: {{ ds.test_rows|default('?') }} articles held out from training. Fake is the positive class.</p></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Model</th><th class="num">Accuracy</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1-score</th><th class="num">ROC-AUC</th><th class="num">Training time</th></tr></thead>
+      <tbody>
+        {% for k in ordered %}{% set m = metrics.models[k] %}
+        <tr class="{{ 'best-row' if k == metrics.best_model else '' }}">
+          <td><strong>{{ model_names[k] }}</strong>{% if k == metrics.best_model %} <span class="badge badge-best">best F1</span>{% endif %}</td>
+          <td class="num">{{ (m.test.accuracy * 100)|round(2) }}%</td>
+          <td class="num">{{ (m.test.precision * 100)|round(2) }}%</td>
+          <td class="num">{{ (m.test.recall * 100)|round(2) }}%</td>
+          <td class="num">{{ (m.test.f1 * 100)|round(2) }}%</td>
+          <td class="num">{{ m.test.roc_auc|round(4) }}</td>
+          <td class="num">{{ m.train_seconds|round|int }} s</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="help mt-2"><strong>Precision</strong>: when the model says "fake", how often it is right. <strong>Recall</strong>: how many of the truly fake articles it catches. <strong>F1</strong>: the balance of the two.</p>
+  <div class="chart-box tall mt-2"><canvas id="compareChart" role="img" aria-label="Grouped bar chart comparing accuracy, precision, recall and F1 of each model"></canvas></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div><h2>Confusion matrices</h2><p>What each model got right and wrong on the test set</p></div></div>
+  <div class="grid grid-3">
+    {% for k in ordered %}{% set c = metrics.models[k].test.confusion_matrix %}
+    <div>
+      <h3 class="section-title">{{ model_names[k] }}</h3>
+      <div class="matrix" role="table" aria-label="Confusion matrix for {{ model_names[k] }}">
+        <div></div><div class="h">Predicted real</div><div class="h">Predicted fake</div>
+        <div class="h row">Actually real</div><div class="cell good"><strong>{{ c.tn }}</strong>correct</div><div class="cell bad"><strong>{{ c.fp }}</strong>real flagged fake</div>
+        <div class="h row">Actually fake</div><div class="cell bad"><strong>{{ c.fn }}</strong>fake missed</div><div class="cell good"><strong>{{ c.tp }}</strong>correct</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><div><h2>ROC curves</h2><p>Closer to the top-left corner is better</p></div></div>
+    <div class="chart-box"><canvas id="rocChart" role="img" aria-label="ROC curves for each model"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h2>Unseen news sections</h2><p>A tougher, more honest test</p></div></div>
+    {% if metrics.subject_shift %}
+    <div class="chart-box short"><canvas id="shiftChart" role="img" aria-label="Accuracy on the random test split versus unseen news sections"></canvas></div>
+    {% set first = metrics.subject_shift.values()|first %}
+    <p class="help mt-2">Trained on {{ first.n_train }} articles from {{ first.train_sections|join(', ') }}; tested on {{ first.n_test }} articles from {{ first.test_sections|join(', ') }}. The drop shows how much of the score depends on familiar topics and sources.</p>
+    {% else %}<p class="muted">Not run yet: <code>python -m src.model_training --models shift</code></p>{% endif %}
+  </div>
+</div>
+
+{% if metrics.models.lstm and metrics.models.lstm.history %}
+<div class="card">
+  <div class="card-head"><div><h2>LSTM training progress</h2><p>{{ metrics.models.lstm.history|length }} epochs; validation uses 10% of the training data</p></div></div>
+  <div class="chart-box short"><canvas id="historyChart" role="img" aria-label="LSTM training and validation accuracy per epoch"></canvas></div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-head"><div><h2>Words the models rely on</h2><p>Logistic Regression weights: higher means a stronger push toward that label</p></div></div>
+  {% set lr = metrics.models.logistic_regression %}
+  {% if lr %}
+  <div class="term-cols">
+    <div><h4 class="small muted mb-1">Push toward FAKE</h4><ul class="chips">{% for t in lr.top_fake_terms[:20] %}<li class="chip c-fake" title="weight {{ t.weight }}">{{ t.term }}</li>{% endfor %}</ul></div>
+    <div><h4 class="small muted mb-1">Push toward REAL</h4><ul class="chips">{% for t in lr.top_real_terms[:20] %}<li class="chip c-real" title="weight {{ t.weight }}">{{ t.term }}</li>{% endfor %}</ul></div>
+  </div>
+  <p class="help mt-2">Many of these are everyday reporting habits (such as naming weekdays, or "said") rather than signs of truth. This is why the model measures style, not facts.</p>
+  {% else %}<p class="muted">Train the Logistic Regression model to see its strongest words.</p>{% endif %}
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Data and method</h2></div>
+  <div class="grid grid-2">
+    <div>
+      <dl class="kv">
+        <dt>Dataset</dt><dd>ISOT Fake and Real News</dd>
+        <dt>Articles in files</dt><dd>{{ ds.raw_rows|default('?') }}</dd>
+        <dt>Removed: no body text</dt><dd>{{ ds.removed_empty_body|default('?') }}</dd>
+        <dt>Removed: under 30 words</dt><dd>{{ ds.removed_too_short|default('?') }}</dd>
+        <dt>Removed: duplicates</dt><dd>{{ ds.removed_duplicates|default('?') }}</dd>
+        <dt>Articles used</dt><dd>{{ ds.clean_rows|default('?') }} ({{ ds.clean_real|default('?') }} real / {{ ds.clean_fake|default('?') }} fake)</dd>
+        <dt>Training / test split</dt><dd>{{ ds.train_rows|default('?') }} / {{ ds.test_rows|default('?') }}</dd>
+        <dt>Last trained</dt><dd>{{ metrics.generated_at }}</dd>
+      </dl>
+    </div>
+    <ol class="steps">
+      <li>Remove the agency dateline and publisher boilerplate that would give the answer away.</li>
+      <li>Lower-case, strip links and punctuation, tokenise.</li>
+      <li>TF-IDF (word and word-pair weights) for Logistic Regression and Random Forest; word sequences for the LSTM.</li>
+      <li>Train on 80%, test once on the held-out 20%.</li>
+    </ol>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if chart_data %}
+<script type="application/json" id="performance-data">{{ chart_data|tojson }}</script>
+<script src="{{ url_for('static', filename='js/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endif %}
+{% endblock %}

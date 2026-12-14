@@ -1,0 +1,20 @@
+{% extends "auth/layout.html" %}
+{% from "_macros.html" import flashes, password_field %}
+{% block title %}Sign in{% endblock %}
+{% block auth_content %}
+<h2>Sign in</h2>
+<p class="lead">Use the account you created. New here? Create an account first.</p>
+{{ flashes() }}
+{% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+<form method="post" action="{{ url_for('login.login') }}" novalidate data-busy="Signing in...">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+  <div class="field">
+    <label for="identifier">Username or email</label>
+    <input type="text" id="identifier" name="identifier" value="{{ identifier }}" autocomplete="username" required maxlength="254" autofocus>
+  </div>
+  {{ password_field('password', 'Password') }}
+  <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+</form>
+<p class="auth-switch">Don't have an account? <a href="{{ url_for('register.register') }}">Create one</a></p>
+{% endblock %}

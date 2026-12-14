@@ -1,0 +1,70 @@
+{% extends "app/layout.html" %}
+{% from "_macros.html" import field, password_field, password_rules %}
+{% block title %}User Profile{% endblock %}
+{% block page %}
+<div class="page-head"><div><h1>User Profile</h1><p>Manage your account details, password and analysis preferences.</p></div></div>
+
+<div class="card">
+  <div class="profile-head">
+    <div class="avatar" aria-hidden="true">{{ current_user.full_name[:1]|upper }}</div>
+    <div><h2>{{ current_user.full_name }}</h2><span class="muted">@{{ current_user.username }}</span></div>
+    <div class="profile-meta">
+      <div><span>Member since</span><strong>{{ current_user.created_at|dt('%d %b %Y') }}</strong></div>
+      <div><span>Last sign-in</span><strong>{{ current_user.last_login_at|dt if current_user.last_login_at else 'This session' }}</strong></div>
+      <div><span>Articles analysed</span><strong>{{ stats.total }}</strong></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <section class="card" id="details">
+    <h3 class="section-title">Account details</h3>
+    <form method="post" action="{{ url_for('profile.update_details') }}" novalidate data-busy="Saving...">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ field('full_name', 'Full name', form.full_name if open_section == 'details' else current_user.full_name, errors.full_name if open_section == 'details', autocomplete='name', maxlength=100) }}
+      {{ field('email', 'Email address', form.email if open_section == 'details' else current_user.email, errors.email if open_section == 'details', type='email', autocomplete='email', maxlength=254) }}
+      <div class="field"><label for="username_ro">Username</label><input type="text" id="username_ro" value="{{ current_user.username }}" disabled><p class="help">Usernames cannot be changed.</p></div>
+      <button type="submit" class="btn btn-primary">Save details</button>
+    </form>
+  </section>
+
+  <section class="card" id="password">
+    <h3 class="section-title">Change password</h3>
+    <form method="post" action="{{ url_for('profile.change_password') }}" novalidate data-busy="Updating...">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ password_field('current_password', 'Current password', errors.current_password if open_section == 'password') }}
+      <div class="field{% if open_section == 'password' and errors.new_password %} has-error{% endif %}">
+        <label for="new_password">New password</label>
+        <div class="input-wrap"><input type="password" id="new_password" name="new_password" autocomplete="new-password" required maxlength="128"></div>
+        {% if open_section == 'password' and errors.new_password %}<p class="field-error">{{ errors.new_password }}</p>{% endif %}
+        {{ password_rules('new_password') }}
+      </div>
+      {{ password_field('confirm_password', 'Confirm new password', errors.confirm_password if open_section == 'password', autocomplete='new-password') }}
+      <button type="submit" class="btn btn-primary">Change password</button>
+    </form>
+  </section>
+</div>
+
+<section class="card" id="preferences">
+  <h3 class="section-title">Analysis preferences</h3>
+  <form method="post" action="{{ url_for('profile.update_preferences') }}" novalidate data-busy="Saving...">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-row">
+      <div class="field{% if errors.preferred_model %} has-error{% endif %}">
+        <label for="preferred_model">Default model</label>
+        <select id="preferred_model" name="preferred_model">
+          <option value="auto" {% if settings.preferred_model == 'auto' %}selected{% endif %}>Automatic (best-scoring trained model)</option>
+          {% for m in models %}<option value="{{ m.key }}" {% if settings.preferred_model == m.key %}selected{% endif %} {% if not m.available %}disabled{% endif %}>{{ m.name }}{% if not m.available %} ({{ m.reason }}){% endif %}</option>{% endfor %}
+        </select>
+        {% if errors.preferred_model %}<p class="field-error">{{ errors.preferred_model }}</p>{% endif %}
+      </div>
+      <div class="field{% if errors.threshold %} has-error{% endif %}">
+        <label for="threshold">Verification threshold (%)</label>
+        <div class="range-row"><input type="number" id="threshold" name="threshold" min="50" max="99" step="1" value="{{ (settings.verification_threshold * 100)|round|int }}" required></div>
+        {% if errors.threshold %}<p class="field-error">{{ errors.threshold }}</p>{% else %}<p class="help">Results with lower model confidence are marked "needs verification". Higher = more cautious.</p>{% endif %}
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Save preferences</button>
+  </form>
+</section>
+{% endblock %}

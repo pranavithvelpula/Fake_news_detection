@@ -1,0 +1,17 @@
+{
+  "raw_rows": 44898,
+  "raw_real": 21417,
+  "raw_fake": 23481,
+  "removed_empty_body": 631,
+  "removed_too_short": 444,
+  "removed_duplicates": 5525,
+  "removed_conflicting": 0,
+  "clean_rows": 38298,
+  "clean_real": 21149,
+  "clean_fake": 17149,
+  "train_rows": 30638,
+  "test_rows": 7660,
+  "test_size": 0.2,
+  "random_state": 42,
+  "source": "ISOT Fake and Real News dataset (Fake.csv, True.csv)"
+}

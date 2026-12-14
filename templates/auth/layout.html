@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import logo %}
+{% block body %}
+<div class="auth">
+  <aside class="auth-aside">
+    <a class="brand" href="{{ url_for('home') }}">
+      {{ logo() }}
+      <span class="brand-name">Newsproof<span class="brand-sub">Fake news detection</span></span>
+    </a>
+    <div>
+      <h1>Check how a story reads before you share it.</h1>
+      <p>Newsproof compares an article's wording and style with thousands of labelled news stories and tells you how closely it resembles real reporting or fake news.</p>
+      <div class="specimen" aria-hidden="true">
+        <div class="kicker">Sample text</div>
+        <h3>Council approves new transport budget</h3>
+        <p>The finance committee <mark class="m-real">said on Tuesday</mark> the plan was approved, <mark class="m-real">according to</mark> a statement. <mark class="m-fake">BREAKING: you won't believe</mark> what happens next.</p>
+        <span class="stamp">Needs verification</span>
+      </div>
+      <p class="specimen-note">A prediction describes writing style. It is not a fact-check, so important stories should always be confirmed with trusted sources.</p>
+    </div>
+    <small>Your analyses are private to your account.</small>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-card">
+      {% block auth_content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "app/layout.html" %}
+{% from "_macros.html" import icon, badge %}
+{% block title %}Analysis History{% endblock %}
+{% block page %}
+<div class="page-head">
+  <div>
+    <h1>Analysis History</h1>
+    <p>Every article you have analysed. Only your own records are shown.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('news_analysis.analyze') }}">{{ icon('plus', 18) }} Analyze an article</a>
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('analysis_history.index') }}" class="filters">
+    <div class="field"><label for="q">Search</label><input type="search" id="q" name="q" value="{{ filters.q }}" placeholder="Headline or article text" maxlength="100"></div>
+    <div class="field"><label for="prediction">Result</label>
+      <select id="prediction" name="prediction">
+        <option value="">All results</option>
+        <option value="REAL" {% if filters.prediction == 'REAL' %}selected{% endif %}>Likely real</option>
+        <option value="FAKE" {% if filters.prediction == 'FAKE' %}selected{% endif %}>Likely fake</option>
+        <option value="NEEDS_VERIFICATION" {% if filters.prediction == 'NEEDS_VERIFICATION' %}selected{% endif %}>Needs verification</option>
+      </select></div>
+    <div class="field"><label for="date_from">From</label><input type="date" id="date_from" name="date_from" value="{{ filters.date_from }}"></div>
+    <div class="field"><label for="date_to">To</label><input type="date" id="date_to" name="date_to" value="{{ filters.date_to }}"></div>
+    <div class="filters-actions">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      {% if has_filters %}<a class="btn btn-secondary" href="{{ url_for('analysis_history.index') }}">Reset</a>{% endif %}
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  {% if rows %}
+  <div class="card-head"><p class="mb-0">{{ total }} record{{ '' if total == 1 else 's' }}{% if has_filters %} match your filters{% endif %}</p></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Date and time</th><th>Article</th><th>Result</th><th class="num">Confidence</th><th>Model</th><th></th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="nowrap">{{ r.created_at|dt }}</td>
+          <td>
+            <a class="headline" href="{{ url_for('news_analysis.view_result', analysis_id=r.id) }}">{{ (r.headline or r.excerpt or 'Untitled')|truncate(100) }}</a>
+            {% if r.headline and r.excerpt %}<span class="excerpt">{{ r.excerpt|truncate(120) }}</span>{% endif %}
+          </td>
+          <td>{{ badge(r.prediction) }}</td>
+          <td class="num">{{ r.confidence|pct }}</td>
+          <td class="small muted">{{ r.model_used }}</td>
+          <td>
+            <div class="actions">
+              <a class="btn btn-secondary btn-sm" href="{{ url_for('news_analysis.view_result', analysis_id=r.id) }}">View</a>
+              <form method="post" action="{{ url_for('analysis_history.delete', analysis_id=r.id) }}" data-confirm="Delete this analysis permanently?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="return_to" value="{{ return_to }}">
+                <button type="submit" class="btn btn-danger btn-sm" aria-label="Delete analysis">{{ icon('trash', 15) }} Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pages > 1 %}
+  <nav class="pagination" aria-label="Pagination">
+    <span>Page {{ page }} of {{ pages }}</span>
+    <div class="pages">
+      {% if page > 1 %}<a class="btn btn-secondary btn-sm" href="{{ url_for('analysis_history.index', page=page-1, q=filters.q, prediction=filters.prediction, date_from=filters.date_from, date_to=filters.date_to) }}">Previous</a>{% endif %}
+      {% if page < pages %}<a class="btn btn-secondary btn-sm" href="{{ url_for('analysis_history.index', page=page+1, q=filters.q, prediction=filters.prediction, date_from=filters.date_from, date_to=filters.date_to) }}">Next</a>{% endif %}
+    </div>
+  </nav>
+  {% endif %}
+  {% elif has_filters and overall > 0 %}
+  <div class="empty"><h3>No records match your filters</h3><p>Try a different search or clear the filters.</p><a class="btn btn-secondary" href="{{ url_for('analysis_history.index') }}">Clear filters</a></div>
+  {% else %}
+  <div class="empty"><h3>No history yet</h3><p>Articles you analyse will be listed here.</p><a class="btn btn-primary" href="{{ url_for('news_analysis.analyze') }}">Analyze an article</a></div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "app/layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page %}
+<div class="error-page">
+  <div>
+    <div class="stamp">{{ code }}</div>
+    <h1>{{ title }}</h1>
+    <p>{{ message }}</p>
+    <a class="btn btn-primary" href="{{ url_for('dashboard.index') }}">Back to dashboard</a>
+  </div>
+</div>
+{% endblock %}

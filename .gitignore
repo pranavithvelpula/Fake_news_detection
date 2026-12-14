@@ -1,0 +1,27 @@
+# Secrets - never commit these
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Large / regenerable ML artefacts and data
+dataset/*.csv
+dataset/processed/
+models/*.joblib
+models/*.keras
+models/lstm_checkpoint.keras
+models/lstm_state.json
+# (metrics.json and lstm_vocab.json are small; keep them if you commit trained models)
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

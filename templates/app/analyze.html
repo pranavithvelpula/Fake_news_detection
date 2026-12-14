@@ -1,0 +1,71 @@
+{% extends "app/layout.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}News Analysis{% endblock %}
+{% block page %}
+{% if result %}
+<div class="page-head">
+  <div>
+    <h1>Analysis result</h1>
+    <p>{% if result.headline %}{{ result.headline|truncate(140) }}{% else %}Article analysed on {{ result.created_at|dt }}{% endif %}</p>
+  </div>
+  <div class="pill-row">
+    <a class="btn btn-primary" href="{{ url_for('news_analysis.analyze') }}">{{ icon('plus', 18) }} Analyze another article</a>
+    <a class="btn btn-secondary" href="{{ url_for('analysis_history.index') }}">History</a>
+  </div>
+</div>
+{% include "app/_result.html" %}
+{% else %}
+<div class="page-head">
+  <div>
+    <h1>News Analysis</h1>
+    <p>Paste a headline, the full article, or both. The models estimate whether the text reads like real news or fake news.</p>
+  </div>
+</div>
+
+<div class="grid grid-form">
+  <div class="card">
+    {% if not any_model %}
+    <div class="alert alert-error" role="alert">No trained model was found. Train the models first by running <code>python -m src.model_training --models lr rf</code> in the project folder (see README).</div>
+    {% endif %}
+    {% if errors.form %}<div class="alert alert-error" role="alert">{{ errors.form }}</div>{% endif %}
+    <form method="post" action="{{ url_for('news_analysis.analyze') }}" novalidate data-busy="Analyzing...">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field{% if errors.headline %} has-error{% endif %}">
+        <label for="headline">News headline <span class="optional">(optional if you paste an article)</span></label>
+        <input type="text" id="headline" name="headline" value="{{ headline }}" maxlength="{{ max_headline + 200 }}" autocomplete="off" autofocus>
+        <div class="counter" data-counter-for="headline" data-max="{{ max_headline }}"></div>
+        {% if errors.headline %}<p class="field-error">{{ errors.headline }}</p>{% endif %}
+      </div>
+      <div class="field{% if errors.article %} has-error{% endif %}">
+        <label for="article">Full article</label>
+        <textarea id="article" name="article" rows="12" placeholder="Paste the article text here. Longer text (at least a few paragraphs) gives a more reliable result.">{{ article }}</textarea>
+        <div class="counter" data-counter-for="article" data-max="{{ max_article }}"></div>
+        {% if errors.article %}<p class="field-error">{{ errors.article }}</p>{% endif %}
+      </div>
+      <div class="field{% if errors.model %} has-error{% endif %}">
+        <label for="model">Model</label>
+        <select id="model" name="model">
+          <option value="auto" {% if selected_model == 'auto' %}selected{% endif %}>Automatic (best-scoring trained model)</option>
+          {% for m in models %}
+          <option value="{{ m.key }}" {% if not m.available %}disabled{% endif %} {% if selected_model == m.key %}selected{% endif %}>{{ m.name }}{% if m.available and m.f1 %} - F1 {{ (m.f1 * 100)|round(1) }}%{% elif not m.available %} ({{ m.reason }}){% endif %}</option>
+          {% endfor %}
+        </select>
+        {% if errors.model %}<p class="field-error">{{ errors.model }}</p>{% endif %}
+        <p class="help">Results below {{ threshold }}% confidence are marked "needs verification". You can change this in your profile.</p>
+      </div>
+      <button type="submit" class="btn btn-primary" {% if not any_model %}disabled{% endif %}>Analyze</button>
+    </form>
+  </div>
+
+  <aside class="card">
+    <h3 class="section-title">How to read the result</h3>
+    <ul class="how-list">
+      <li><strong>Likely real / likely fake</strong> means the wording and style resemble real or fake articles from the training data.</li>
+      <li><strong>Needs verification</strong> means the model is unsure, or the text is too short to judge.</li>
+      <li>The model does <strong>not</strong> check facts. A well-written false story can look "real", and an opinion piece can look "fake".</li>
+      <li>It was trained on English political news from 2015-2018, so other topics and languages are less reliable.</li>
+    </ul>
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

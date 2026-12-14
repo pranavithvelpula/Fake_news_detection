@@ -1,0 +1,102 @@
+Test run: 2026-12-14 09:03  |  Python 3.12.3  |  MySQL 8.0.46-0ubuntu0.24.04.6
+Database: real MySQL server, separate test database (fake_news_db_test). Models: the real trained models in models/.
+
+tests/test_authentication.py::test_fresh_database_has_no_default_accounts PASSED [  1%]
+tests/test_authentication.py::test_register_creates_account_with_hashed_password PASSED [  2%]
+tests/test_authentication.py::test_every_user_registers_independently PASSED [  4%]
+tests/test_authentication.py::test_registration_validation[kwargs0-at least 8 characters] PASSED [  5%]
+tests/test_authentication.py::test_registration_validation[kwargs1-uppercase] PASSED [  7%]
+tests/test_authentication.py::test_registration_validation[kwargs2-number] PASSED [  8%]
+tests/test_authentication.py::test_registration_validation[kwargs3-special character] PASSED [  9%]
+tests/test_authentication.py::test_registration_validation[kwargs4-do not match] PASSED [ 11%]
+tests/test_authentication.py::test_registration_validation[kwargs5-username] PASSED [ 12%]
+tests/test_authentication.py::test_registration_validation[kwargs6-valid email] PASSED [ 14%]
+tests/test_authentication.py::test_registration_validation[kwargs7-Username must] PASSED [ 15%]
+tests/test_authentication.py::test_registration_validation[kwargs8-Username must] PASSED [ 16%]
+tests/test_authentication.py::test_registration_validation[kwargs9-Full name] PASSED [ 18%]
+tests/test_authentication.py::test_registration_validation[kwargs10-Full name] PASSED [ 19%]
+tests/test_authentication.py::test_duplicate_username_and_email_rejected PASSED [ 21%]
+tests/test_authentication.py::test_login_with_username_and_email PASSED  [ 22%]
+tests/test_authentication.py::test_invalid_credentials_give_same_generic_error PASSED [ 23%]
+tests/test_authentication.py::test_account_locks_after_repeated_failures PASSED [ 25%]
+tests/test_authentication.py::test_pages_require_login[/dashboard] PASSED [ 26%]
+tests/test_authentication.py::test_pages_require_login[/analyze] PASSED  [ 28%]
+tests/test_authentication.py::test_pages_require_login[/model-performance] PASSED [ 29%]
+tests/test_authentication.py::test_pages_require_login[/history] PASSED  [ 30%]
+tests/test_authentication.py::test_pages_require_login[/profile] PASSED  [ 32%]
+tests/test_authentication.py::test_logout_ends_session PASSED            [ 33%]
+tests/test_authentication.py::test_login_page_redirects_when_signed_in PASSED [ 35%]
+tests/test_authentication.py::test_open_redirect_is_blocked PASSED       [ 36%]
+tests/test_authentication.py::test_session_cookie_flags PASSED           [ 38%]
+tests/test_authentication.py::test_pages_are_not_cached PASSED           [ 39%]
+tests/test_authentication.py::test_password_change_signs_out_other_sessions PASSED [ 40%]
+tests/test_authentication.py::test_password_change_requires_current_password PASSED [ 42%]
+tests/test_authentication.py::test_csrf_is_enforced_in_real_configuration PASSED [ 43%]
+tests/test_database.py::test_database_connection PASSED                  [ 45%]
+tests/test_database.py::test_expected_tables_and_columns_exist PASSED    [ 46%]
+tests/test_database.py::test_unique_constraints_on_username_and_email PASSED [ 47%]
+tests/test_database.py::test_health_endpoint PASSED                      [ 49%]
+tests/test_navigation.py::test_each_page_loads_for_signed_in_user[/dashboard-Welcome] PASSED [ 50%]
+tests/test_navigation.py::test_each_page_loads_for_signed_in_user[/analyze-News Analysis] PASSED [ 52%]
+tests/test_navigation.py::test_each_page_loads_for_signed_in_user[/model-performance-Model Performance] PASSED [ 53%]
+tests/test_navigation.py::test_each_page_loads_for_signed_in_user[/history-Analysis History] PASSED [ 54%]
+tests/test_navigation.py::test_each_page_loads_for_signed_in_user[/profile-User Profile] PASSED [ 56%]
+tests/test_navigation.py::test_sidebar_links_every_page PASSED           [ 57%]
+tests/test_navigation.py::test_public_pages_and_unknown_urls PASSED      [ 59%]
+tests/test_navigation.py::test_new_user_sees_empty_states PASSED         [ 60%]
+tests/test_navigation.py::test_history_search_filter_and_pagination PASSED [ 61%]
+tests/test_navigation.py::test_analyze_validation_errors PASSED          [ 63%]
+tests/test_navigation.py::test_preferences_validation PASSED             [ 64%]
+tests/test_prediction.py::test_reuters_dateline_is_removed PASSED        [ 66%]
+tests/test_prediction.py::test_cleaning_removes_urls_html_and_stopwords PASSED [ 67%]
+tests/test_prediction.py::test_tokenize_keeps_stopwords_for_lstm PASSED  [ 69%]
+tests/test_prediction.py::test_clean_text_handles_empty_input PASSED     [ 70%]
+tests/test_prediction.py::test_prediction_structure_and_ranges PASSED    [ 71%]
+tests/test_prediction.py::test_classic_models_classify_held_out_articles[logistic_regression] PASSED [ 73%]
+tests/test_prediction.py::test_classic_models_classify_held_out_articles[random_forest] PASSED [ 74%]
+tests/test_prediction.py::test_lstm_classifies_held_out_articles_if_available PASSED [ 76%]
+tests/test_prediction.py::test_predictions_are_not_hardcoded PASSED      [ 77%]
+tests/test_prediction.py::test_short_text_always_needs_verification PASSED [ 78%]
+tests/test_prediction.py::test_low_confidence_is_marked_needs_verification PASSED [ 80%]
+tests/test_prediction.py::test_empty_input_is_rejected PASSED            [ 81%]
+tests/test_prediction.py::test_explanation_lists_influential_terms PASSED [ 83%]
+tests/test_prediction.py::test_unknown_model_falls_back_to_best_available PASSED [ 84%]
+tests/test_prediction.py::test_saved_metrics_match_recomputed_metrics PASSED [ 85%]
+tests/test_user_data_isolation.py::test_dashboards_show_only_own_statistics PASSED [ 87%]
+tests/test_user_data_isolation.py::test_history_lists_only_own_records PASSED [ 88%]
+tests/test_user_data_isolation.py::test_search_and_filters_never_cross_users PASSED [ 90%]
+tests/test_user_data_isolation.py::test_url_tampering_cannot_open_another_users_record PASSED [ 91%]
+tests/test_user_data_isolation.py::test_user_cannot_delete_another_users_record PASSED [ 92%]
+tests/test_user_data_isolation.py::test_user_can_delete_own_record PASSED [ 94%]
+tests/test_user_data_isolation.py::test_sql_injection_attempts_are_harmless PASSED [ 95%]
+tests/test_user_data_isolation.py::test_profile_updates_only_affect_own_account PASSED [ 97%]
+tests/test_user_data_isolation.py::test_analysis_via_web_form_is_saved_for_the_right_user PASSED [ 98%]
+tests/test_user_data_isolation.py::test_foreign_keys_and_cascade PASSED  [100%]
+  /usr/local/lib/python3.12/dist-packages/keras/src/layers/layer.py:1102: UserWarning: Layer 'lstm' (of type LSTM) was passed an input with a mask attached to it. However, this layer does not support masking and will therefore destroy the mask information. Downstream layers will not see the mask.
+======================== 71 passed, 1 warning in 26.67s ========================
+
+=== End-to-end browser test (real Chromium, real server via waitress, real MySQL) ===
+PASS  weak registration is rejected with messages
+PASS  registration redirects to login
+PASS  second user registers independently
+PASS  duplicate username rejected
+PASS  invalid login shows error
+PASS  alice signs in (username)
+PASS  bob signs in (email)
+PASS  real-style article gets a result page
+PASS  fake-style article gets a result page
+PASS  headline-only input needs verification
+PASS  alice dashboard counts only her 3 analyses
+PASS  bob dashboard counts only his 1 analysis
+PASS  bob cannot open alice's record via URL (404)
+PASS  alice cannot open bob's record via URL (404)
+PASS  alice history hides bob's data
+PASS  history search filters rows
+PASS  delete removes one history entry
+PASS  performance page shows metrics
+PASS  profile name update works
+PASS  logout returns to login
+PASS  dashboard blocked after logout
+PASS  back button after logout does not reveal private page
+PASS  no browser console/JS errors
+23/23 end-to-end checks passed

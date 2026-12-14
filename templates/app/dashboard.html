@@ -1,0 +1,87 @@
+{% extends "app/layout.html" %}
+{% from "_macros.html" import icon, badge %}
+{% block title %}Dashboard{% endblock %}
+{% block page %}
+<div class="page-head">
+  <div>
+    <h1>Welcome, {{ current_user.full_name.split(' ')[0] }}</h1>
+    <p>A summary of the articles you have analysed. Only you can see these numbers.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('news_analysis.analyze') }}">{{ icon('plus', 18) }} Analyze an article</a>
+</div>
+
+<div class="grid grid-4">
+  <div class="card stat s-total">
+    <div class="label">Articles analysed</div>
+    <div class="value">{{ summary.total }}</div>
+    <div class="sub">{% if summary.avg_confidence is not none %}Average confidence {{ summary.avg_confidence|pct }}{% else %}None yet{% endif %}</div>
+  </div>
+  <div class="card stat s-real">
+    <div class="label">Real news predictions</div>
+    <div class="value">{{ summary.real }}</div>
+    <div class="sub">Read like genuine reporting</div>
+  </div>
+  <div class="card stat s-fake">
+    <div class="label">Fake news predictions</div>
+    <div class="value">{{ summary.fake }}</div>
+    <div class="sub">Read like fake news</div>
+  </div>
+  <div class="card stat s-verify">
+    <div class="label">Requiring verification</div>
+    <div class="value">{{ summary.verify }}</div>
+    <div class="sub">Too uncertain to call</div>
+  </div>
+</div>
+
+{% if summary.total == 0 %}
+<div class="card mt-3">
+  <div class="empty">
+    <h3>You haven't analysed anything yet</h3>
+    <p>Paste a headline and the article text to see what the models think, and why.</p>
+    <a class="btn btn-primary" href="{{ url_for('news_analysis.analyze') }}">Analyze your first article</a>
+  </div>
+</div>
+{% else %}
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head"><div><h2>Activity, last 14 days</h2><p>Articles you analysed each day, by result</p></div></div>
+    <div class="chart-box"><canvas id="activityChart" role="img" aria-label="Stacked bar chart of articles analysed per day"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h2>Results</h2><p>All your analyses</p></div></div>
+    <div class="chart-box"><canvas id="distributionChart" role="img" aria-label="Doughnut chart of real, fake and needs-verification results"></canvas></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2>Recent activity</h2>
+    <a class="btn btn-secondary btn-sm" href="{{ url_for('analysis_history.index') }}">View all history</a>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Date</th><th>Article</th><th>Result</th><th class="num">Confidence</th></tr></thead>
+      <tbody>
+        {% for r in recent %}
+        <tr>
+          <td class="nowrap">{{ r.created_at|dt }}</td>
+          <td>
+            <a class="headline" href="{{ url_for('news_analysis.view_result', analysis_id=r.id) }}">{{ (r.headline or r.excerpt)|truncate(90) }}</a>
+          </td>
+          <td>{{ badge(r.prediction) }}</td>
+          <td class="num">{{ r.confidence|pct }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if summary.total > 0 %}
+<script type="application/json" id="dashboard-data">{{ chart_data|tojson }}</script>
+<script src="{{ url_for('static', filename='js/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endif %}
+{% endblock %}

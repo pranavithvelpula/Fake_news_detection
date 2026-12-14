@@ -1,0 +1,122 @@
+{# Shows one analysis. Expects `result` (a row of analysis_history with `explanation` decoded to a dict). #}
+{% from "_macros.html" import verdict_label, badge %}
+{% set e = result.explanation or {} %}
+{% set label = verdict_label(result.prediction) %}
+{% set lean = 'real' if result.model_prediction == 'REAL' else 'fake' %}
+
+<section class="card v-{{ result.prediction|lower }}" aria-labelledby="result-title">
+  <div class="verdict">
+    <span class="stamp">{{ label }}</span>
+    <div class="verdict-text">
+      <h2 id="result-title">Model prediction: {{ label|lower }}</h2>
+      <p>{{ e.summary }}</p>
+    </div>
+  </div>
+
+  <div class="meter-block">
+    <div class="meter-label">
+      <span>Confidence that this reads like <strong>{{ lean }}</strong> news</span>
+      <strong>{{ result.confidence|pct }}</strong>
+    </div>
+    <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ result.confidence }}" aria-label="Model confidence">
+      <div class="meter-fill" data-width="{{ result.confidence }}"></div>
+      {% if e.threshold %}<div class="meter-tick" data-left="{{ e.threshold }}"><span>Your threshold {{ e.threshold|int }}%</span></div>{% endif %}
+    </div>
+  </div>
+
+  <div class="meter-block">
+    <div class="meter-label"><span>Score split</span></div>
+    <div class="split" aria-hidden="true">
+      <div class="s-real" data-width="{{ result.prob_real }}"></div>
+      <div class="s-fake" data-width="{{ result.prob_fake }}"></div>
+    </div>
+    <div class="split-legend"><span>Real-like {{ result.prob_real|pct }}</span><span>Fake-like {{ result.prob_fake|pct }}</span></div>
+  </div>
+
+  {% if e.reasons %}
+  <div class="notice mt-2">
+    <strong>Why this needs verification</strong>
+    <ul>{% for r in e.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  {% for w in e.warnings or [] %}<div class="notice mt-1">{{ w }}</div>{% endfor %}
+
+  <dl class="kv mt-2">
+    <dt>Model used</dt><dd>{{ result.model_used }}</dd>
+    <dt>Words analysed</dt><dd>{{ result.word_count }}</dd>
+    <dt>Analysed on</dt><dd>{{ result.created_at|dt }}</dd>
+  </dl>
+</section>
+
+<div class="grid grid-2">
+  <section class="card">
+    <h3 class="section-title">Why the model said this</h3>
+    <p class="help mt-0 mb-2">Words and phrases in your text that moved the score the most (from the Logistic Regression model, whose weights can be inspected).</p>
+    {% if e.fake_terms or e.real_terms %}
+      <h4 class="small muted mb-1">Typical of fake news in the training data</h4>
+      {% if e.fake_terms %}
+      <ul class="chips">{% for t in e.fake_terms %}<li class="chip c-fake" title="influence {{ t.score }}">{{ t.term }}</li>{% endfor %}</ul>
+      {% else %}<p class="small muted">None found.</p>{% endif %}
+      <h4 class="small muted mb-1 mt-2">Typical of real news in the training data</h4>
+      {% if e.real_terms %}
+      <ul class="chips">{% for t in e.real_terms %}<li class="chip c-real" title="influence {{ t.score }}">{{ t.term }}</li>{% endfor %}</ul>
+      {% else %}<p class="small muted">None found.</p>{% endif %}
+    {% else %}
+      <p class="muted">Word-level explanations need the Logistic Regression model, which is not available.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h3 class="section-title">Writing-style checks</h3>
+    <p class="help mt-0 mb-1">Simple measurements of your text. They are shown for context and are not part of the model.</p>
+    <ul class="style-list">
+      {% for s in e.style or [] %}
+      <li>
+        <span>{{ s.label }}</span>
+        <span class="{{ 'flag' if s.flag else '' }}">{{ s.value }}{% if s.flag %} (check){% endif %}</span>
+        <span class="note">{{ s.note }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+{% if e.other_models %}
+<section class="card">
+  <h3 class="section-title">Do the other models agree?</h3>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Model</th><th>Leans</th><th class="num">Confidence</th></tr></thead>
+      <tbody>
+        <tr><td>{{ result.model_used }} <span class="badge badge-best">used</span></td><td>{{ result.model_prediction|capitalize }}</td><td class="num">{{ result.confidence|pct }}</td></tr>
+        {% for o in e.other_models %}
+        <tr><td>{{ o.name }}</td><td>{{ o.label|capitalize }}</td><td class="num">{{ o.confidence|pct }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<section class="card">
+  <h3 class="section-title">A prediction is not a fact-check</h3>
+  <p class="muted">{{ e.disclaimer or 'This is a machine-learning prediction based on writing style. It does not verify facts.' }}</p>
+  <p class="mb-1"><strong>To verify a story yourself:</strong></p>
+  <ol class="how-list">
+    <li>Find out who published it, and whether you can reach the original source.</li>
+    <li>Search for the same story on other reputable news sites.</li>
+    <li>Check it with a fact-checking service, for example
+      <a href="https://www.factcheck.org" target="_blank" rel="noopener noreferrer">FactCheck.org</a>,
+      <a href="https://www.snopes.com" target="_blank" rel="noopener noreferrer">Snopes</a>,
+      <a href="https://www.boomlive.in" target="_blank" rel="noopener noreferrer">BOOM</a> or
+      <a href="https://www.altnews.in" target="_blank" rel="noopener noreferrer">Alt News</a>.</li>
+  </ol>
+  {% if result.headline or result.article_text %}
+  <details class="original">
+    <summary>Show the text that was analysed</summary>
+    <div class="text">{% if result.headline %}<strong>{{ result.headline }}</strong>{% if result.article_text %}
+
+{% endif %}{% endif %}{{ result.article_text }}</div>
+  </details>
+  {% endif %}
+</section>
